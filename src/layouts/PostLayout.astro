@@ -1,0 +1,311 @@
+---
+import type { MarkdownHeading } from "astro";
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import ReadingProgress from "@/components/ReadingProgress.astro";
+import TableOfContents from "@/components/TableOfContents.astro";
+import SeriesNav from "@/components/SeriesNav.astro";
+import Giscus from "@/components/Giscus.astro";
+import ModelViewer3D from "@/components/ModelViewer3D.astro";
+import { formatDate, getDictionary, localePath, slugify, type Locale } from "@/i18n/utils";
+import type { PostEntry, SeriesSummary } from "@/lib/posts";
+import { SITE } from "@/lib/site";
+
+interface Props {
+  post: PostEntry;
+  locale: Locale;
+  headings: MarkdownHeading[];
+  readingMinutes: number;
+  alternateUrl?: string;
+  hasTranslation?: boolean;
+  series?: SeriesSummary;
+}
+
+const {
+  post,
+  locale,
+  headings,
+  readingMinutes,
+  alternateUrl,
+  hasTranslation = false,
+  series,
+} = Astro.props;
+
+const t = getDictionary(locale);
+const {
+  title,
+  description,
+  pubDate,
+  updatedDate,
+  tags,
+  draft,
+  heroImage,
+  model3d,
+  model3dCaption,
+} = post.data;
+---
+
+<BaseLayout
+  locale={locale}
+  title={title}
+  description={description}
+  activeNav="articles"
+  alternateUrl={alternateUrl}
+  ogType="article"
+  publishedTime={pubDate.toISOString()}
+  ogImage={heroImage}
+>
+  <ReadingProgress />
+
+  {/* Crisp Paper Editorial Article Header */}
+  <header class="mx-auto max-w-[1180px] px-5 pt-10 sm:px-8 sm:pt-14">
+    <div
+      class:list={[
+        "grid grid-cols-1 gap-8",
+        model3d ? "lg:grid-cols-12 lg:items-end" : "max-w-4xl",
+      ]}
+    >
+      <div class={model3d ? "lg:col-span-8" : ""}>
+        <div class="flex flex-wrap items-center justify-between gap-3 font-mono text-[11.5px] text-ink-soft">
+          <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+            <a
+              href={localePath(locale, "/")}
+              class="transition-colors hover:text-ink"
+            >
+              ← {t.post.backToArticles}
+            </a>
+            {
+              series && (
+                <>
+                  <span aria-hidden="true">/</span>
+                  <a
+                    href={localePath(locale, `/series/${series.slug}/`)}
+                    class="text-ochre hover:underline"
+                  >
+                    {series.title}
+                  </a>
+                </>
+              )
+            }
+            {
+              draft && (
+                <span class="rounded-sm bg-crimson-soft px-1.5 py-0.5 text-[10px] font-medium text-crimson">
+                  {t.post.draftBadge}
+                </span>
+              )
+            }
+          </div>
+
+          {
+            hasTranslation && alternateUrl && (
+              <a
+                href={alternateUrl}
+                class="rounded-sm border border-ochre/40 bg-ochre-soft/50 px-2.5 py-1 font-mono text-[11px] text-ochre transition-colors hover:border-ochre"
+              >
+                {t.post.readInOtherLang} ↗
+              </a>
+            )
+          }
+        </div>
+
+        <h1 class="mt-5 font-display text-[38px] font-normal uppercase leading-[1.0] tracking-[-0.02em] text-ink sm:text-[54px] lg:text-[62px]">
+          {title}
+        </h1>
+
+        <p class="mt-4 max-w-2xl text-[16.5px] leading-[1.65] text-ink-muted sm:text-[18px]">
+          {description}
+        </p>
+      </div>
+
+      {
+        model3d && (
+          <div class="lg:col-span-4">
+            <ModelViewer3D
+              model={model3d}
+              caption={model3dCaption}
+              locale={locale}
+              variant="paper"
+              className="h-[240px] w-full sm:h-[260px]"
+            />
+          </div>
+        )
+      }
+    </div>
+
+    {/* Author + Metadata Rail */}
+    <div class:list={["mt-7 flex flex-wrap items-center justify-between gap-4 border-y border-hairline py-4", model3d ? "" : "max-w-4xl"]}>
+      <div class="flex items-center gap-3">
+        <img
+          src={SITE.avatar}
+          alt={SITE.author}
+          width="32"
+          height="32"
+          class="h-8 w-8 rounded-full border border-hairline object-cover"
+        />
+        <div class="font-mono text-[11.5px]">
+          <p class="font-medium text-ink">{SITE.author}</p>
+          <p class="text-ink-soft">
+            <time datetime={pubDate.toISOString()}>
+              {formatDate(pubDate, locale)}
+            </time>
+            <span class="mx-1.5" aria-hidden="true">·</span>
+            <span>{t.post.readingTime(readingMinutes)}</span>
+            {
+              updatedDate && (
+                <>
+                  <span class="mx-1.5" aria-hidden="true">·</span>
+                  <span>
+                    {t.post.updated} {formatDate(updatedDate, locale)}
+                  </span>
+                </>
+              )
+            }
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-1.5">
+        {
+          tags.map((tag) => (
+            <a
+              href={localePath(locale, `/tags/${slugify(tag)}/`)}
+              class="rounded-sm border border-hairline bg-surface px-2.5 py-0.5 font-mono text-[11px] text-ink-muted transition-colors hover:border-ochre hover:text-ink"
+            >
+              #{tag}
+            </a>
+          ))
+        }
+      </div>
+    </div>
+  </header>
+
+  {/* Editorial reading body + Sticky ToC */}
+  <div class="mx-auto max-w-[1180px] px-5 pt-10 sm:px-8 sm:pt-12">
+    <div class="grid grid-cols-1 gap-12 lg:grid-cols-12">
+      <article id="article-content" class="lg:col-span-8 lg:max-w-[68ch]">
+        {series && <SeriesNav series={series} currentPost={post} locale={locale} variant="top" />}
+
+        <div
+          class="prose-editorial"
+          data-copy-label={t.post.copyCode}
+          data-copied-label={t.post.copiedCode}
+        >
+          <slot />
+        </div>
+
+        {series && <SeriesNav series={series} currentPost={post} locale={locale} variant="bottom" />}
+
+        <Giscus locale={locale} />
+      </article>
+
+      <div class="lg:col-span-4 lg:pl-6">
+        <TableOfContents headings={headings} locale={locale} />
+      </div>
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  function enhanceCodeBlocks() {
+    const prose = document.querySelector<HTMLElement>(".prose-editorial");
+    if (!prose) return;
+    const copyLabel = prose.dataset.copyLabel || "Copy";
+    const copiedLabel = prose.dataset.copiedLabel || "Copied";
+
+    prose.querySelectorAll<HTMLPreElement>("pre.astro-code").forEach((pre) => {
+      if (pre.parentElement?.classList.contains("code-block-wrapper")) return;
+
+      const lang = pre.getAttribute("data-language") || "code";
+      const wrapper = document.createElement("div");
+      wrapper.className = "code-block-wrapper";
+
+      const header = document.createElement("div");
+      header.className = "code-block-header";
+
+      const langLabel = document.createElement("span");
+      langLabel.textContent = lang;
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "code-copy-btn";
+      btn.textContent = copyLabel;
+      btn.addEventListener("click", async () => {
+        const text = pre.textContent || "";
+        try {
+          await navigator.clipboard.writeText(text);
+          btn.textContent = `✓ ${copiedLabel}`;
+          setTimeout(() => {
+            btn.textContent = copyLabel;
+          }, 1800);
+        } catch {}
+      });
+
+      header.appendChild(langLabel);
+      header.appendChild(btn);
+
+      pre.parentNode?.insertBefore(wrapper, pre);
+      wrapper.appendChild(header);
+      wrapper.appendChild(pre);
+    });
+  }
+
+  async function renderMermaidDiagrams() {
+    const containers = Array.from(
+      document.querySelectorAll<HTMLElement>(".mermaid-diagram[data-mermaid]")
+    );
+    if (containers.length === 0) return;
+
+    const { default: mermaid } = await import("mermaid");
+
+    const draw = async () => {
+      const isDark = document.documentElement.classList.contains("dark");
+      mermaid.initialize({
+        startOnLoad: false,
+        securityLevel: "strict",
+        theme: "base",
+        themeVariables: isDark
+          ? {
+              darkMode: true,
+              background: "#181816",
+              primaryColor: "#20201d",
+              primaryTextColor: "#f3f2ee",
+              primaryBorderColor: "#dfb354",
+              lineColor: "#adaba3",
+              secondaryColor: "#2a2315",
+              tertiaryColor: "#181816",
+              fontFamily: "IBM Plex Mono, monospace",
+              fontSize: "13px",
+            }
+          : {
+              darkMode: false,
+              background: "#f7f7f5",
+              primaryColor: "#ffffff",
+              primaryTextColor: "#0f0f0e",
+              primaryBorderColor: "#8f600b",
+              lineColor: "#52514d",
+              secondaryColor: "#f5eddb",
+              tertiaryColor: "#f1f1ee",
+              fontFamily: "IBM Plex Mono, monospace",
+              fontSize: "13px",
+            },
+      });
+
+      for (let i = 0; i < containers.length; i++) {
+        const el = containers[i];
+        const source = el.dataset.mermaid || "";
+        if (!source) continue;
+        try {
+          const { svg } = await mermaid.render(`mermaid-svg-${i}-${Date.now()}`, source);
+          el.innerHTML = svg;
+        } catch {}
+      }
+    };
+
+    await draw();
+    window.addEventListener("theme-changed", () => {
+      void draw();
+    });
+  }
+
+  enhanceCodeBlocks();
+  void renderMermaidDiagrams();
+</script>

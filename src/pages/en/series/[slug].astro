@@ -1,0 +1,20 @@
+---
+import SeriesDetailView from "@/components/views/SeriesDetailView.astro";
+import { getSeriesList, type SeriesSummary } from "@/lib/posts";
+
+export async function getStaticPaths() {
+  const seriesList = await getSeriesList("en");
+  return seriesList.map((series) => ({
+    params: { slug: series.slug },
+    props: { series },
+  }));
+}
+
+interface Props {
+  series: SeriesSummary;
+}
+
+const { series } = Astro.props;
+---
+
+<SeriesDetailView locale="en" series={series} />

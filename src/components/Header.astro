@@ -1,0 +1,282 @@
+---
+import { getDictionary, localePath, withBase, type Locale } from "@/i18n/utils";
+import { SITE } from "@/lib/site";
+
+interface Props {
+  locale: Locale;
+  activeNav?: "articles" | "series" | "tags";
+  alternateUrl?: string;
+}
+
+const { locale, activeNav, alternateUrl } = Astro.props;
+const t = getDictionary(locale);
+
+const ptUrl = locale === "pt" ? localePath("pt", "/") : (alternateUrl ?? localePath("pt", "/"));
+const enUrl = locale === "en" ? localePath("en", "/") : (alternateUrl ?? localePath("en", "/"));
+const rssHref = locale === "en" ? withBase("/en/rss.xml") : withBase("/rss.xml");
+
+const navItems = [
+  { id: "articles" as const, label: t.nav.articles, href: localePath(locale, "/") },
+  { id: "series" as const, label: t.nav.series, href: localePath(locale, "/series/") },
+  { id: "tags" as const, label: t.nav.tags, href: localePath(locale, "/tags/") },
+];
+---
+
+<header class="sticky top-0 z-40 w-full border-b border-hairline bg-paper/95 backdrop-blur-sm">
+  <div class="mx-auto flex h-14 max-w-[1180px] items-center justify-between gap-4 px-5 sm:px-8">
+    {/* Publication Brand */}
+    <a
+      href={localePath(locale, "/")}
+      class="group flex items-center gap-2.5 whitespace-nowrap"
+    >
+      <span class="h-2 w-2 rounded-full bg-crimson transition-transform group-hover:scale-125" aria-hidden="true"></span>
+      <span class="font-display text-[17px] font-normal uppercase tracking-[0.04em] text-ink">
+        {SITE.author}
+      </span>
+      <span class="hidden border-l border-hairline-strong pl-2.5 font-mono text-[10.5px] uppercase tracking-[0.08em] text-ochre sm:inline">
+        Journal
+      </span>
+    </a>
+
+    {/* Primary nav */}
+    <nav aria-label="Primary" class="hidden items-center gap-7 md:flex">
+      {
+        navItems.map((item) => (
+          <a
+            href={item.href}
+            class:list={[
+              "whitespace-nowrap text-[13px] transition-colors",
+              activeNav === item.id
+                ? "font-medium text-ink underline decoration-ochre decoration-2 underline-offset-[20px]"
+                : "text-ink-muted hover:text-ink",
+            ]}
+          >
+            {item.label}
+          </a>
+        ))
+      }
+      <a
+        href={rssHref}
+        class="whitespace-nowrap font-mono text-[11.5px] text-ink-soft transition-colors hover:text-ochre"
+      >
+        RSS
+      </a>
+    </nav>
+
+    {/* Utilities */}
+    <div class="flex items-center gap-3 sm:gap-3.5">
+      <button
+        type="button"
+        data-open-command
+        aria-label={t.command.title}
+        class="hidden items-center gap-2 rounded-sm border border-hairline bg-surface px-2.5 py-1 font-mono text-[11px] text-ink-muted transition-colors hover:border-hairline-strong hover:text-ink sm:inline-flex"
+      >
+        <span>{locale === "pt" ? "Buscar" : "Search"}</span>
+        <kbd class="text-[10px] text-ink-soft">⌘K</kbd>
+      </button>
+
+      <div
+        role="group"
+        aria-label="Language"
+        class="hidden items-center font-mono text-[11px] font-medium sm:flex"
+      >
+        <a
+          href={ptUrl}
+          aria-current={locale === "pt" ? "page" : undefined}
+          class:list={[
+            "transition-colors",
+            locale === "pt"
+              ? "text-ink underline decoration-ochre underline-offset-4"
+              : "text-ink-soft hover:text-ink",
+          ]}
+        >
+          PT
+        </a>
+        <span class="mx-1 text-hairline-strong" aria-hidden="true">/</span>
+        <a
+          href={enUrl}
+          aria-current={locale === "en" ? "page" : undefined}
+          class:list={[
+            "transition-colors",
+            locale === "en"
+              ? "text-ink underline decoration-ochre underline-offset-4"
+              : "text-ink-soft hover:text-ink",
+          ]}
+        >
+          EN
+        </a>
+      </div>
+
+      <button
+        type="button"
+        data-theme-toggle
+        aria-label={t.nav.toggleTheme}
+        class="inline-flex h-8 w-8 items-center justify-center rounded-sm text-ink-muted transition-colors hover:bg-surface hover:text-ink"
+      >
+        <svg
+          class="hidden h-[15px] w-[15px] dark:block"
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2"></path>
+          <path d="M12 20v2"></path>
+          <path d="m4.93 4.93 1.41 1.41"></path>
+          <path d="m17.66 17.66 1.41 1.41"></path>
+          <path d="M2 12h2"></path>
+          <path d="M20 12h2"></path>
+          <path d="m6.34 17.66-1.41 1.41"></path>
+          <path d="m19.07 4.93-1.41 1.41"></path>
+        </svg>
+        <svg
+          class="block h-[15px] w-[15px] dark:hidden"
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+        </svg>
+      </button>
+
+      <a
+        href={SITE.portfolio}
+        class="hidden whitespace-nowrap font-mono text-[11px] text-ink-muted underline decoration-hairline-strong underline-offset-4 transition-colors hover:text-ochre hover:decoration-ochre lg:inline-block"
+      >
+        {t.nav.portfolio} ↗
+      </a>
+
+      <button
+        type="button"
+        data-mobile-menu-toggle
+        aria-label={t.nav.openMenu}
+        aria-expanded="false"
+        class="inline-flex h-8 w-8 items-center justify-center rounded-sm text-ink hover:bg-surface md:hidden"
+      >
+        <svg
+          data-menu-icon-open
+          class="h-[18px] w-[18px]"
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <line x1="4" x2="20" y1="12" y2="12"></line>
+          <line x1="4" x2="20" y1="6" y2="6"></line>
+          <line x1="4" x2="20" y1="18" y2="18"></line>
+        </svg>
+        <svg
+          data-menu-icon-close
+          class="hidden h-[18px] w-[18px]"
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M18 6 6 18"></path>
+          <path d="m6 6 12 12"></path>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  {/* Mobile drawer */}
+  <div data-mobile-menu class="hidden border-t border-hairline bg-paper px-5 py-5 md:hidden">
+    <div class="flex flex-col gap-3">
+      {
+        navItems.map((item) => (
+          <a href={item.href} class="text-sm font-medium text-ink">
+            {item.label}
+          </a>
+        ))
+      }
+      <div class="mt-2 flex flex-wrap items-center justify-between gap-4 border-t border-hairline pt-4 text-xs">
+        <div class="flex items-center font-mono">
+          <a
+            href={ptUrl}
+            class={locale === "pt" ? "font-semibold text-ink underline decoration-ochre underline-offset-4" : "text-ink-soft"}
+          >
+            PT
+          </a>
+          <span class="mx-1.5 text-hairline-strong" aria-hidden="true">/</span>
+          <a
+            href={enUrl}
+            class={locale === "en" ? "font-semibold text-ink underline decoration-ochre underline-offset-4" : "text-ink-soft"}
+          >
+            EN
+          </a>
+        </div>
+        <div class="flex items-center gap-4 font-mono">
+          <button
+            type="button"
+            data-open-command
+            class="text-ink-muted underline underline-offset-4"
+          >
+            ⌘K
+          </button>
+          <a href={rssHref} class="text-ink-muted underline underline-offset-4">
+            RSS
+          </a>
+          <a href={SITE.portfolio} class="text-ink underline underline-offset-4">
+            {t.nav.portfolio} ↗
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<script>
+  function initHeader() {
+    const toggleBtn = document.querySelector("[data-theme-toggle]");
+    toggleBtn?.addEventListener("click", () => {
+      const root = document.documentElement;
+      const isDark = root.classList.toggle("dark");
+      const nextTheme = isDark ? "dark" : "light";
+      try {
+        localStorage.setItem("portfolio-theme", nextTheme);
+      } catch {}
+      window.dispatchEvent(new CustomEvent("theme-changed", { detail: { theme: nextTheme } }));
+    });
+
+    const menuBtn = document.querySelector("[data-mobile-menu-toggle]");
+    const menuEl = document.querySelector("[data-mobile-menu]");
+    const openIcon = document.querySelector("[data-menu-icon-open]");
+    const closeIcon = document.querySelector("[data-menu-icon-close]");
+
+    menuBtn?.addEventListener("click", () => {
+      const isOpen = !menuEl?.classList.contains("hidden");
+      menuEl?.classList.toggle("hidden", isOpen);
+      openIcon?.classList.toggle("hidden", !isOpen);
+      closeIcon?.classList.toggle("hidden", isOpen);
+      menuBtn.setAttribute("aria-expanded", String(!isOpen));
+    });
+
+    document.querySelectorAll("[data-open-command]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        menuEl?.classList.add("hidden");
+        window.dispatchEvent(new CustomEvent("open-command-palette"));
+      });
+    });
+  }
+
+  initHeader();
+</script>

@@ -1,0 +1,299 @@
+---
+import { withBase, type Locale } from "@/i18n/utils";
+
+interface Props {
+  model: string;
+  caption?: string;
+  locale: Locale;
+  variant?: "paper" | "obsidian";
+  className?: string;
+}
+
+const {
+  model,
+  caption,
+  locale,
+  variant = "paper",
+  className = "",
+} = Astro.props;
+
+const src = withBase(`/models/${model.replace(/\.glb$/, "")}.glb`);
+const dragHint = locale === "pt" ? "Arraste para girar" : "Drag to orbit";
+const isObsidian = variant === "obsidian";
+---
+
+<div
+  class:list={[
+    "model-3d-stage group flex flex-col overflow-hidden rounded-lg bg-hero-bg",
+    isObsidian
+      ? "border border-hero-hairline/80"
+      : "border border-hairline shadow-[0_12px_32px_-16px_rgba(0,0,0,0.35)]",
+    className,
+  ]}
+  data-model-src={src}
+>
+  <div class="model-3d-viewport relative min-h-0 flex-1 w-full">
+    <canvas
+      class="block h-full w-full cursor-grab active:cursor-grabbing"
+      aria-label={caption ?? `3D halftone sculpture: ${model}`}
+    ></canvas>
+  </div>
+
+  {/* Dedicated footer strip so the 3D object never overlaps the caption */}
+  <div
+    class="flex shrink-0 items-center justify-between gap-2 border-t border-hero-hairline/80 bg-hero-bg px-3 py-1.5 font-mono text-[9.5px] tracking-[0.05em] text-hero-muted"
+  >
+    <span class="truncate uppercase text-ochre-bright/90">{caption ?? "Sculta · 3D"}</span>
+    <span class="shrink-0 whitespace-nowrap opacity-75 transition-opacity group-hover:opacity-100">
+      {dragHint}
+    </span>
+  </div>
+</div>
+
+<script>
+  const HALFTONE_VERT = /* glsl */ `
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = vec4(position.xy, 0.0, 1.0);
+    }
+  `;
+
+  const HALFTONE_FRAG = /* glsl */ `
+    precision highp float;
+
+    uniform sampler2D tDiffuse;
+    uniform vec2 uResolution;
+    uniform float uCellSize;
+    uniform vec3 uDotColor;
+    uniform vec3 uHighlightColor;
+
+    varying vec2 vUv;
+
+    void main() {
+      vec2 fragCoord = vUv * uResolution;
+      vec2 cellIndex = floor(fragCoord / uCellSize);
+      vec2 cellCenter = (cellIndex + 0.5) * uCellSize;
+      vec2 sampleUv = cellCenter / uResolution;
+
+      vec4 texel = texture2D(tDiffuse, sampleUv);
+      if (texel.a < 0.15) {
+        discard;
+      }
+
+      // Sculptural chiaroscuro luminance -> circular dot radius
+      float lum = dot(texel.rgb, vec3(0.299, 0.587, 0.114));
+      lum = clamp(pow(lum, 0.85), 0.0, 1.0);
+      float strength = smoothstep(0.06, 0.95, lum);
+
+      // Deep shadows fade out to tiny dots; lit planes bloom into full golden-ochre dots
+      float radius = mix(0.06, 0.46, sqrt(strength));
+
+      vec2 localUv = fract(fragCoord / uCellSize) - 0.5;
+      float dist = length(localUv);
+      float aa = 1.05 / uCellSize;
+      float mask = 1.0 - smoothstep(radius - aa, radius + aa, dist);
+
+      if (mask < 0.01) {
+        discard;
+      }
+
+      vec3 color = mix(uDotColor, uHighlightColor, smoothstep(0.58, 1.0, strength));
+      gl_FragColor = vec4(color, mask * texel.a);
+    }
+  `;
+
+  async function mountModelStages() {
+    const stages = Array.from(
+      document.querySelectorAll<HTMLElement>(".model-3d-stage[data-model-src]")
+    ).filter((el) => el.dataset.mounted !== "true");
+
+    if (stages.length === 0) return;
+
+    const [THREE, { GLTFLoader }, { OrbitControls }] = await Promise.all([
+      import("three"),
+      import("three/examples/jsm/loaders/GLTFLoader.js"),
+      import("three/examples/jsm/controls/OrbitControls.js"),
+    ]);
+
+    const prefersReducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+
+    for (const stage of stages) {
+      stage.dataset.mounted = "true";
+      const viewport = stage.querySelector<HTMLElement>(".model-3d-viewport");
+      const canvas = stage.querySelector<HTMLCanvasElement>("canvas");
+      const src = stage.dataset.modelSrc;
+      if (!viewport || !canvas || !src) continue;
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      const renderer = new THREE.WebGLRenderer({
+        canvas,
+        antialias: false,
+        alpha: true,
+        powerPreference: "high-performance",
+      });
+      renderer.setPixelRatio(dpr);
+      renderer.setClearColor(0x000000, 0);
+
+      // 1. Offscreen 3D sculptural scene with strong chiaroscuro lighting
+      const scene = new THREE.Scene();
+
+      const keyLight = new THREE.DirectionalLight(0xffffff, 2.6);
+      keyLight.position.set(3.5, 5.0, 4.5);
+      scene.add(keyLight);
+
+      const rimLight = new THREE.DirectionalLight(0xffffff, 1.15);
+      rimLight.position.set(-4.0, 2.5, -3.5);
+      scene.add(rimLight);
+
+      const fillLight = new THREE.DirectionalLight(0xffffff, 0.45);
+      fillLight.position.set(-2.5, 1.0, 3.0);
+      scene.add(fillLight);
+
+      const ambient = new THREE.AmbientLight(0xffffff, 0.16);
+      scene.add(ambient);
+
+      const camera = new THREE.PerspectiveCamera(32, 1, 0.01, 100);
+      const controls = new OrbitControls(camera, canvas);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.enableZoom = false;
+      controls.enablePan = false;
+      controls.autoRotate = !prefersReducedMotion;
+      controls.autoRotateSpeed = 1.15;
+
+      controls.addEventListener("start", () => {
+        controls.autoRotate = false;
+      });
+
+      // 2. Fullscreen Halftone Post-Pass (golden-ochre dots on obsidian)
+      const renderTarget = new THREE.WebGLRenderTarget(1, 1, {
+        minFilter: THREE.LinearFilter,
+        magFilter: THREE.LinearFilter,
+        format: THREE.RGBAFormat,
+      });
+
+      const postScene = new THREE.Scene();
+      const postCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+
+      const halftoneMaterial = new THREE.ShaderMaterial({
+        vertexShader: HALFTONE_VERT,
+        fragmentShader: HALFTONE_FRAG,
+        transparent: true,
+        uniforms: {
+          tDiffuse: { value: renderTarget.texture },
+          uResolution: { value: new THREE.Vector2(1, 1) },
+          uCellSize: { value: 3.4 * dpr },
+          uDotColor: { value: new THREE.Color("#d9a944") },
+          uHighlightColor: { value: new THREE.Color("#f6dc8a") },
+        },
+      });
+
+      const quad = new THREE.Mesh(
+        new THREE.PlaneGeometry(2, 2),
+        halftoneMaterial
+      );
+      postScene.add(quad);
+
+      let modelRadius = 1;
+      let modelLoaded = false;
+
+      const fitCamera = () => {
+        if (!modelLoaded) return;
+        const vFov = THREE.MathUtils.degToRad(camera.fov);
+        const hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
+        const fitHeight = modelRadius / Math.sin(vFov / 2);
+        const fitWidth = modelRadius / Math.sin(hFov / 2);
+        const dist = Math.max(fitHeight, fitWidth) * 1.05;
+
+        // Three-quarter front angle showing lens, ochre top plate, tally light & antenna
+        const dir = new THREE.Vector3(0.72, 0.42, 0.78).normalize();
+        camera.position.copy(dir.multiplyScalar(dist));
+        controls.target.set(0, 0, 0);
+        controls.update();
+      };
+
+      const resize = () => {
+        const w = viewport.clientWidth || 320;
+        const h = viewport.clientHeight || 220;
+        const pw = Math.max(1, Math.floor(w * dpr));
+        const ph = Math.max(1, Math.floor(h * dpr));
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h, false);
+        renderTarget.setSize(pw, ph);
+        halftoneMaterial.uniforms.uResolution.value.set(pw, ph);
+        fitCamera();
+      };
+      resize();
+
+      const ro = new ResizeObserver(resize);
+      ro.observe(viewport);
+
+      const clayMaterial = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        roughness: 0.7,
+        metalness: 0.08,
+      });
+
+      const loader = new GLTFLoader();
+      loader.load(
+        src,
+        (gltf) => {
+          const root = gltf.scene;
+
+          root.traverse((obj) => {
+            if (obj instanceof THREE.Mesh) {
+              obj.material = clayMaterial;
+            }
+          });
+
+          scene.add(root);
+
+          // Center model at origin using bounding sphere so any rotation stays inside frame
+          const box = new THREE.Box3().setFromObject(root);
+          const sphere = box.getBoundingSphere(new THREE.Sphere());
+          const scale = 1.0 / (sphere.radius || 1);
+
+          root.scale.setScalar(scale);
+          root.position.sub(sphere.center.multiplyScalar(scale));
+
+          modelRadius = 1.0;
+          modelLoaded = true;
+          fitCamera();
+        },
+        undefined,
+        () => {}
+      );
+
+      let visible = true;
+      const io = new IntersectionObserver(
+        (entries) => {
+          visible = entries[0]?.isIntersecting ?? true;
+        },
+        { threshold: 0.05 }
+      );
+      io.observe(stage);
+
+      const animate = () => {
+        requestAnimationFrame(animate);
+        if (!visible) return;
+        controls.update();
+
+        renderer.setRenderTarget(renderTarget);
+        renderer.clear();
+        renderer.render(scene, camera);
+
+        renderer.setRenderTarget(null);
+        renderer.clear();
+        renderer.render(postScene, postCamera);
+      };
+      animate();
+    }
+  }
+
+  void mountModelStages();
+</script>

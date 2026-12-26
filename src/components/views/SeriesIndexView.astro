@@ -1,0 +1,74 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { getDictionary, localePath, type Locale } from "@/i18n/utils";
+import { getPostUrl, getSeriesList } from "@/lib/posts";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = getDictionary(locale);
+const otherLocale: Locale = locale === "pt" ? "en" : "pt";
+const seriesList = await getSeriesList(locale);
+---
+
+<BaseLayout
+  locale={locale}
+  title={t.series.title}
+  description={t.series.subtitle}
+  activeNav="series"
+  alternateUrl={localePath(otherLocale, "/series/")}
+>
+  <section class="mx-auto max-w-[1180px] px-5 pt-10 sm:px-8 sm:pt-14">
+    <div class="border-b-[3px] border-ink pb-5">
+      <p class="font-mono text-[11px] uppercase tracking-[0.08em] text-ochre">
+        {locale === "pt" ? "Leitura Guiada" : "Guided Reading"}
+      </p>
+      <div class="mt-2 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+        <h1 class="font-display text-[48px] font-light uppercase leading-[0.92] tracking-[-0.02em] text-ink sm:text-[64px]">
+          {t.series.title}
+        </h1>
+        <p class="max-w-md text-[14.5px] text-ink-muted">{t.series.subtitle}</p>
+      </div>
+    </div>
+
+    <div class="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2">
+      {
+        seriesList.map((series) => (
+          <div class="rounded-lg border border-hairline bg-surface p-6">
+            <div class="flex items-baseline justify-between gap-3 border-b border-hairline pb-3">
+              <h2 class="font-display text-[24px] font-normal uppercase tracking-[-0.01em] text-ink">
+                <a
+                  href={localePath(locale, `/series/${series.slug}/`)}
+                  class="transition-colors hover:text-ochre"
+                >
+                  {series.title}
+                </a>
+              </h2>
+              <span class="shrink-0 font-mono text-[11px] text-ochre">
+                {t.home.partsCount(series.posts.length)}
+              </span>
+            </div>
+
+            <ol class="mt-4 space-y-2.5 text-[14px]">
+              {series.posts.map((post, idx) => (
+                <li class="flex items-baseline gap-2.5">
+                  <span class="font-mono text-[11px] text-ink-soft">
+                    {String(idx + 1).padStart(2, "0")}
+                  </span>
+                  <a
+                    href={getPostUrl(post, locale)}
+                    class="text-ink-muted underline decoration-transparent underline-offset-4 transition-colors hover:text-ochre hover:decoration-ochre"
+                  >
+                    {post.data.title}
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </div>
+        ))
+      }
+    </div>
+  </section>
+</BaseLayout>

@@ -1,0 +1,80 @@
+---
+import { formatDate, getDictionary, localePath, slugify, type Locale } from "@/i18n/utils";
+import { getPostUrl, type PostEntry } from "@/lib/posts";
+
+interface Props {
+  post: PostEntry;
+  locale: Locale;
+  readingMinutes?: number;
+}
+
+const { post, locale, readingMinutes } = Astro.props;
+const t = getDictionary(locale);
+const href = getPostUrl(post, locale);
+---
+
+<article class="group relative border-b border-hairline py-6 transition-colors last:border-b-0">
+  <div class="grid grid-cols-1 gap-2 sm:grid-cols-12 sm:items-baseline sm:gap-6">
+    {/* Date & reading time ledger column */}
+    <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[11.5px] text-ink-soft sm:col-span-3 sm:flex-col sm:items-start">
+      <time datetime={post.data.pubDate.toISOString()} class="text-ink-muted">
+        {formatDate(post.data.pubDate, locale)}
+      </time>
+      {readingMinutes && <span>{t.post.readingTime(readingMinutes)}</span>}
+      {
+        post.data.draft && (
+          <span class="rounded-sm bg-crimson-soft px-1.5 py-0.5 text-[10px] font-medium text-crimson">
+            {t.post.draftBadge}
+          </span>
+        )
+      }
+    </div>
+
+    {/* Editorial entry */}
+    <div class="space-y-2 sm:col-span-9">
+      {
+        post.data.seriesTitle && (
+          <a
+            href={localePath(locale, `/series/${slugify(post.data.series ?? post.data.seriesTitle)}/`)}
+            class="inline-block font-mono text-[10.5px] uppercase tracking-[0.06em] text-ochre hover:underline"
+          >
+            {post.data.seriesTitle}
+            {post.data.seriesOrder ? ` · Parte ${post.data.seriesOrder}` : ""}
+          </a>
+        )
+      }
+
+      <h3 class="font-display text-[24px] font-normal leading-[1.12] tracking-[-0.01em] text-ink sm:text-[27px]">
+        <a href={href} class="transition-colors group-hover:text-ochre">
+          {post.data.title}
+        </a>
+      </h3>
+
+      <p class="text-[14.5px] leading-[1.65] text-ink-muted">
+        {post.data.description}
+      </p>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <div class="flex flex-wrap gap-1.5">
+          {
+            post.data.tags.map((tag) => (
+              <a
+                href={localePath(locale, `/tags/${slugify(tag)}/`)}
+                class="font-mono text-[11px] text-ink-soft transition-colors hover:text-ochre"
+              >
+                #{tag}
+              </a>
+            ))
+          }
+        </div>
+
+        <a
+          href={href}
+          class="font-mono text-[11.5px] text-ink-muted transition-colors group-hover:text-ochre"
+        >
+          {t.hero.readEssay} →
+        </a>
+      </div>
+    </div>
+  </div>
+</article>

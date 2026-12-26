@@ -1,0 +1,98 @@
+---
+import { getDictionary, localePath, type Locale } from "@/i18n/utils";
+import { getPostSlug, getPostUrl, type PostEntry, type SeriesSummary } from "@/lib/posts";
+
+interface Props {
+  series: SeriesSummary;
+  currentPost: PostEntry;
+  locale: Locale;
+  variant?: "top" | "bottom";
+}
+
+const { series, currentPost, locale, variant = "top" } = Astro.props;
+const t = getDictionary(locale);
+const currentSlug = getPostSlug(currentPost);
+const currentIdx = series.posts.findIndex((p) => getPostSlug(p) === currentSlug);
+const prevPost = currentIdx > 0 ? series.posts[currentIdx - 1] : undefined;
+const nextPost =
+  currentIdx >= 0 && currentIdx < series.posts.length - 1
+    ? series.posts[currentIdx + 1]
+    : undefined;
+---
+
+{
+  variant === "top" ? (
+    <div class="my-6 rounded-lg border border-hairline bg-surface p-4 sm:p-5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="font-mono text-[11px] uppercase tracking-[0.06em] text-ochre">
+          {t.post.seriesLabel} · {t.post.seriesPart(currentIdx + 1, series.posts.length)}
+        </span>
+        <a
+          href={localePath(locale, `/series/${series.slug}/`)}
+          class="font-mono text-[11px] text-ink-muted underline decoration-hairline-strong underline-offset-4 hover:text-ink"
+        >
+          {series.title} ↗
+        </a>
+      </div>
+      <ol class="mt-3 space-y-1.5 text-[13.5px]">
+        {series.posts.map((item, idx) => {
+          const isCurrent = getPostSlug(item) === currentSlug;
+          return (
+            <li class="flex items-baseline gap-2.5">
+              <span class="font-mono text-[11px] text-ink-soft">
+                {String(idx + 1).padStart(2, "0")}
+              </span>
+              {isCurrent ? (
+                <span class="font-medium text-ink">{item.data.title}</span>
+              ) : (
+                <a
+                  href={getPostUrl(item, locale)}
+                  class="text-ink-muted underline decoration-transparent underline-offset-4 transition-colors hover:text-ochre hover:decoration-ochre"
+                >
+                  {item.data.title}
+                </a>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  ) : (
+    (prevPost || nextPost) && (
+      <nav
+        aria-label={t.post.seriesLabel}
+        class="mt-10 grid grid-cols-1 gap-3 border-t border-hairline pt-8 sm:grid-cols-2"
+      >
+        {prevPost ? (
+          <a
+            href={getPostUrl(prevPost, locale)}
+            class="rounded-md border border-hairline bg-surface p-4 transition-colors hover:border-hairline-strong"
+          >
+            <span class="block font-mono text-[10.5px] uppercase tracking-[0.05em] text-ink-soft">
+              ← {t.post.previousInSeries}
+            </span>
+            <span class="mt-1 block text-[14px] font-medium text-ink">
+              {prevPost.data.title}
+            </span>
+          </a>
+        ) : (
+          <div />
+        )}
+
+        {nextPost && (
+          <a
+            href={getPostUrl(nextPost, locale)}
+            class="rounded-md border border-hairline bg-surface p-4 text-left transition-colors hover:border-hairline-strong sm:text-right"
+          >
+            <span class="block font-mono text-[10.5px] uppercase tracking-[0.05em] text-ochre">
+              {t.post.nextInSeries} →
+            </span>
+            <span class="mt-1 block text-[14px] font-medium text-ink">
+              {nextPost.data.title}
+            </span>
+          </a>
+        )}
+      </nav>
+    )
+  )
+}

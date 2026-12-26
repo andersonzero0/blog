@@ -1,0 +1,207 @@
+---
+import ModelViewer3D from "@/components/ModelViewer3D.astro";
+import { formatDate, getDictionary, localePath, slugify, type Locale } from "@/i18n/utils";
+import { getPostUrl, type PostEntry } from "@/lib/posts";
+
+interface PostWithMeta {
+  post: PostEntry;
+  readingMinutes: number;
+}
+
+interface Props {
+  locale: Locale;
+  featured?: PostWithMeta;
+  sidePosts: PostWithMeta[];
+  totalPosts: number;
+  totalSeries: number;
+}
+
+const { locale, featured, sidePosts, totalPosts, totalSeries } = Astro.props;
+const t = getDictionary(locale);
+const todayLabel = new Intl.DateTimeFormat(locale === "en" ? "en-US" : "pt-BR", {
+  year: "numeric",
+  month: "long",
+}).format(new Date());
+---
+
+<section class="mx-auto max-w-[1180px] px-5 pt-8 sm:px-8 sm:pt-12">
+  {/* Broadsheet Masthead */}
+  <div class="border-b-[3px] border-ink pb-5">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-hairline pb-3 font-mono text-[11px] uppercase tracking-[0.08em] text-ink-soft">
+      <span>
+        {locale === "pt" ? "Publicação Técnica · Backend & Sistemas" : "Technical Publication · Backend & Systems"}
+      </span>
+      <div class="flex items-center gap-3">
+        <span>{todayLabel}</span>
+        <span aria-hidden="true">·</span>
+        <span class="text-ochre">
+          {totalPosts} {t.hero.latestMetric.toLowerCase()} / {totalSeries} {t.hero.seriesMetric.toLowerCase()}
+        </span>
+      </div>
+    </div>
+
+    <div class="mt-5 flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
+      <h1 class="font-display text-[52px] font-light uppercase leading-[0.88] tracking-[-0.025em] text-ink sm:text-[74px] lg:text-[92px]">
+        {t.hero.titleLine1}{" "}
+        <span class="text-ochre">{t.hero.titleLine2}</span>
+      </h1>
+      <p class="max-w-[360px] text-[14px] leading-[1.6] text-ink-muted lg:pb-1.5 lg:text-right">
+        {t.hero.sub}
+      </p>
+    </div>
+  </div>
+
+  {/* Asymmetric Editorial Front Page: Lead Obsidian Plate + Side Dispatches */}
+  {
+    featured && (
+      <div class="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">
+        {/* Lead Essay — High-contrast Obsidian editorial plate */}
+        <article class="group relative flex flex-col justify-between overflow-hidden rounded-lg border border-hero-hairline bg-hero-bg p-6 text-hero-fg sm:p-8 lg:col-span-7 lg:p-10">
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-hero-hairline pb-4 font-mono text-[11px]">
+              <span class="inline-flex items-center gap-2 uppercase tracking-[0.08em] text-ochre-bright">
+                <span class="h-1.5 w-1.5 rounded-full bg-crimson" aria-hidden="true" />
+                {t.hero.featuredLabel}
+              </span>
+              <div class="flex items-center gap-2.5 text-hero-muted">
+                <time datetime={featured.post.data.pubDate.toISOString()}>
+                  {formatDate(featured.post.data.pubDate, locale)}
+                </time>
+                <span aria-hidden="true">·</span>
+                <span>{t.post.readingTime(featured.readingMinutes)}</span>
+              </div>
+            </div>
+
+            <div
+              class:list={[
+                "mt-5 grid grid-cols-1 gap-6",
+                featured.post.data.model3d ? "sm:grid-cols-12 sm:items-center" : "",
+              ]}
+            >
+              <div class={featured.post.data.model3d ? "sm:col-span-7" : ""}>
+                {featured.post.data.seriesTitle && (
+                  <p class="font-mono text-[11px] uppercase tracking-[0.06em] text-hero-muted">
+                    {featured.post.data.seriesTitle}
+                    {featured.post.data.seriesOrder ? ` · #${featured.post.data.seriesOrder}` : ""}
+                  </p>
+                )}
+
+                <h2 class="mt-1 font-display text-[32px] font-light uppercase leading-[1.04] tracking-[-0.015em] text-hero-fg sm:text-[40px]">
+                  <a
+                    href={getPostUrl(featured.post, locale)}
+                    class="transition-colors group-hover:text-ochre-bright"
+                  >
+                    {featured.post.data.title}
+                  </a>
+                </h2>
+
+                <p class="mt-4 max-w-xl text-[14.5px] leading-[1.7] text-hero-muted">
+                  {featured.post.data.description}
+                </p>
+              </div>
+
+              {featured.post.data.model3d && (
+                <div class="sm:col-span-5">
+                  <ModelViewer3D
+                    model={featured.post.data.model3d}
+                    caption={featured.post.data.model3dCaption}
+                    locale={locale}
+                    variant="obsidian"
+                    className="h-[220px] w-full sm:h-[240px]"
+                  />
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div class="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-hero-hairline pt-5">
+            <div class="flex flex-wrap gap-1.5">
+              {featured.post.data.tags.map((tag) => (
+                <a
+                  href={localePath(locale, `/tags/${slugify(tag)}/`)}
+                  class="rounded-sm border border-hero-hairline bg-white/[0.04] px-2 py-0.5 font-mono text-[10.5px] text-hero-muted transition-colors hover:border-ochre-bright hover:text-hero-fg"
+                >
+                  #{tag}
+                </a>
+              ))}
+            </div>
+
+            <a
+              href={getPostUrl(featured.post, locale)}
+              class="inline-flex items-center gap-1.5 font-mono text-[12px] font-medium text-ochre-bright underline decoration-ochre-bright/40 underline-offset-4 transition-colors hover:decoration-ochre-bright"
+            >
+              <span>{t.hero.readEssay}</span>
+              <span aria-hidden="true">→</span>
+            </a>
+          </div>
+        </article>
+
+        {/* Right Side Dispatches Rail */}
+        <div class="flex flex-col justify-between rounded-lg border border-hairline bg-surface p-6 sm:p-7 lg:col-span-5">
+          <div>
+            <div class="flex items-center justify-between border-b border-hairline pb-3">
+              <span class="font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-ink-soft">
+                {locale === "pt" ? "Na sequência" : "Recent dispatches"}
+              </span>
+              <a
+                href="#articles"
+                class="font-mono text-[11px] text-ochre underline decoration-transparent underline-offset-4 transition-colors hover:decoration-ochre"
+              >
+                {locale === "pt" ? "Ver arquivo ↓" : "Full archive ↓"}
+              </a>
+            </div>
+
+            {sidePosts.length > 0 ? (
+              <div class="divide-y divide-hairline">
+                {sidePosts.map(({ post, readingMinutes }, idx) => (
+                  <article class="group py-5 first:pt-4 last:pb-2">
+                    <div class="flex items-center justify-between gap-2 font-mono text-[11px] text-ink-soft">
+                      <span class="text-ochre">{String(idx + 2).padStart(2, "0")}</span>
+                      <div class="flex items-center gap-2">
+                        <time datetime={post.data.pubDate.toISOString()}>
+                          {formatDate(post.data.pubDate, locale)}
+                        </time>
+                        <span aria-hidden="true">·</span>
+                        <span>{t.post.readingTime(readingMinutes)}</span>
+                      </div>
+                    </div>
+
+                    <h3 class="mt-2 font-display text-[22px] font-normal leading-[1.15] text-ink">
+                      <a
+                        href={getPostUrl(post, locale)}
+                        class="transition-colors group-hover:text-ochre"
+                      >
+                        {post.data.title}
+                      </a>
+                    </h3>
+
+                    <p class="mt-1.5 line-clamp-2 text-[13.5px] leading-relaxed text-ink-muted">
+                      {post.data.description}
+                    </p>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <p class="py-8 text-[13.5px] text-ink-muted">
+                {locale === "pt"
+                  ? "Novas publicações aparecerão aqui."
+                  : "More dispatches coming soon."}
+              </p>
+            )}
+          </div>
+
+          <div class="mt-4 border-t border-hairline pt-4">
+            <button
+              type="button"
+              data-open-command
+              class="flex w-full items-center justify-between rounded-sm border border-hairline bg-paper px-3.5 py-2 font-mono text-[11.5px] text-ink-muted transition-colors hover:border-ochre hover:text-ink"
+            >
+              <span>{t.command.placeholder}</span>
+              <kbd class="text-[10.5px] text-ochre">⌘K</kbd>
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
+</section>

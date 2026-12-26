@@ -1,0 +1,86 @@
+---
+interface Props {
+  id: string;
+  title?: string;
+}
+
+const { id, title = "YouTube video" } = Astro.props;
+const cleanId = id.trim();
+const thumbUrl = `https://i.ytimg.com/vi/${cleanId}/hqdefault.jpg`;
+---
+
+<figure class="my-7 not-prose">
+  <div
+    class="yt-facade group relative aspect-video w-full cursor-pointer overflow-hidden rounded-lg border border-hairline bg-hero-bg"
+    data-yt-id={cleanId}
+    data-yt-title={title}
+    role="button"
+    tabindex="0"
+    aria-label={`Play video: ${title}`}
+  >
+    <img
+      src={thumbUrl}
+      alt={title}
+      loading="lazy"
+      decoding="async"
+      class="h-full w-full object-cover opacity-85 transition-transform duration-300 group-hover:scale-[1.02] group-hover:opacity-95"
+    />
+    <div
+      class="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-t from-black/70 via-black/25 to-transparent p-4"
+    >
+      <span
+        class="inline-flex h-14 w-14 items-center justify-center rounded-full border border-hero-fg/30 bg-hero-bg/90 text-ochre-bright shadow-lg transition-transform duration-200 group-hover:scale-105"
+      >
+        <svg
+          class="ml-0.5 h-6 w-6 fill-current"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+        >
+          <polygon points="6,4 20,12 6,20"></polygon>
+        </svg>
+      </span>
+      <span class="mt-3 max-w-md text-center font-mono text-[11px] text-hero-fg/90">
+        {title} · youtube-nocookie.com
+      </span>
+    </div>
+  </div>
+</figure>
+
+<script>
+  function mountYouTubeFacades() {
+    document.querySelectorAll<HTMLElement>(".yt-facade").forEach((el) => {
+      if (el.dataset.ytBound === "true") return;
+      el.dataset.ytBound = "true";
+
+      const activate = () => {
+        const id = el.dataset.ytId;
+        const title = el.dataset.ytTitle || "YouTube video";
+        if (!id) return;
+
+        const iframe = document.createElement("iframe");
+        iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0`;
+        iframe.title = title;
+        iframe.allow =
+          "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+        iframe.allowFullscreen = true;
+        iframe.className = "h-full w-full border-0";
+
+        el.innerHTML = "";
+        el.removeAttribute("role");
+        el.removeAttribute("tabindex");
+        el.classList.remove("cursor-pointer");
+        el.appendChild(iframe);
+      };
+
+      el.addEventListener("click", activate);
+      el.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          activate();
+        }
+      });
+    });
+  }
+
+  mountYouTubeFacades();
+</script>

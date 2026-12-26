@@ -1,0 +1,25 @@
+---
+import TagDetailView from "@/components/views/TagDetailView.astro";
+import { slugify } from "@/i18n/utils";
+import { getPosts, getTagsList, type PostEntry } from "@/lib/posts";
+
+export async function getStaticPaths() {
+  const [tags, posts] = await Promise.all([getTagsList("en"), getPosts("en")]);
+  return tags.map((tag) => ({
+    params: { tag: tag.slug },
+    props: {
+      tagName: tag.name,
+      posts: posts.filter((p) => p.data.tags.some((t) => slugify(t) === tag.slug)),
+    },
+  }));
+}
+
+interface Props {
+  tagName: string;
+  posts: PostEntry[];
+}
+
+const { tagName, posts } = Astro.props;
+---
+
+<TagDetailView locale="en" tagName={tagName} posts={posts} />

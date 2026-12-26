@@ -1,0 +1,71 @@
+---
+import { getDictionary, type Locale } from "@/i18n/utils";
+import { SITE } from "@/lib/site";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = getDictionary(locale);
+const isConfigured = Boolean(SITE.giscus.repo && SITE.giscus.repoId && SITE.giscus.categoryId);
+const giscusLang = locale === "en" ? "en" : "pt";
+---
+
+<section class="mt-14 border-t border-hairline pt-10" aria-label={t.post.commentsTitle}>
+  <h2 class="font-display text-[22px] font-normal uppercase tracking-[-0.01em] text-ink">
+    {t.post.commentsTitle}
+  </h2>
+
+  {
+    isConfigured ? (
+      <div
+        id="giscus-container"
+        class="mt-6"
+        data-repo={SITE.giscus.repo}
+        data-repo-id={SITE.giscus.repoId}
+        data-category={SITE.giscus.category}
+        data-category-id={SITE.giscus.categoryId}
+        data-lang={giscusLang}
+      />
+    ) : (
+      <p class="mt-4 rounded-md border border-hairline bg-surface px-4 py-3.5 font-mono text-[12px] text-ink-muted">
+        {t.post.commentsPending}
+      </p>
+    )
+  }
+</section>
+
+<script>
+  const container = document.getElementById("giscus-container");
+  if (container) {
+    const getGiscusTheme = () =>
+      document.documentElement.classList.contains("dark") ? "dark_dimmed" : "light";
+
+    const script = document.createElement("script");
+    script.src = "https://giscus.app/client.js";
+    script.async = true;
+    script.crossOrigin = "anonymous";
+    script.setAttribute("data-repo", container.dataset.repo || "");
+    script.setAttribute("data-repo-id", container.dataset.repoId || "");
+    script.setAttribute("data-category", container.dataset.category || "Announcements");
+    script.setAttribute("data-category-id", container.dataset.categoryId || "");
+    script.setAttribute("data-mapping", "pathname");
+    script.setAttribute("data-strict", "0");
+    script.setAttribute("data-reactions-enabled", "1");
+    script.setAttribute("data-emit-metadata", "0");
+    script.setAttribute("data-input-position", "top");
+    script.setAttribute("data-theme", getGiscusTheme());
+    script.setAttribute("data-lang", container.dataset.lang || "pt");
+    script.setAttribute("data-loading", "lazy");
+    container.appendChild(script);
+
+    window.addEventListener("theme-changed", () => {
+      const iframe = document.querySelector<HTMLIFrameElement>("iframe.giscus-frame");
+      iframe?.contentWindow?.postMessage(
+        { giscus: { setConfig: { theme: getGiscusTheme() } } },
+        "https://giscus.app"
+      );
+    });
+  }
+</script>

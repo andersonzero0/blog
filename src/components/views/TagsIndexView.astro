@@ -1,0 +1,54 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { getDictionary, localePath, type Locale } from "@/i18n/utils";
+import { getTagsList } from "@/lib/posts";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = getDictionary(locale);
+const otherLocale: Locale = locale === "pt" ? "en" : "pt";
+const tags = await getTagsList(locale);
+---
+
+<BaseLayout
+  locale={locale}
+  title={t.tags.title}
+  description={t.tags.subtitle}
+  activeNav="tags"
+  alternateUrl={localePath(otherLocale, "/tags/")}
+>
+  <section class="mx-auto max-w-[1180px] px-5 pt-10 sm:px-8 sm:pt-14">
+    <div class="border-b-[3px] border-ink pb-5">
+      <p class="font-mono text-[11px] uppercase tracking-[0.08em] text-ochre">
+        {locale === "pt" ? "Índice de Tópicos" : "Topic Index"}
+      </p>
+      <div class="mt-2 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+        <h1 class="font-display text-[48px] font-light uppercase leading-[0.92] tracking-[-0.02em] text-ink sm:text-[64px]">
+          {t.tags.title}
+        </h1>
+        <p class="max-w-md text-[14.5px] text-ink-muted">{t.tags.subtitle}</p>
+      </div>
+    </div>
+
+    <div class="mt-10 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {
+        tags.map((tag) => (
+          <a
+            href={localePath(locale, `/tags/${tag.slug}/`)}
+            class="flex items-center justify-between rounded-md border border-hairline bg-surface px-4 py-3.5 transition-colors hover:border-ochre"
+          >
+            <span class="font-mono text-[13.5px] font-medium text-ink">
+              #{tag.name}
+            </span>
+            <span class="font-mono text-[11px] text-ink-soft">
+              {t.tags.articleCount(tag.count)}
+            </span>
+          </a>
+        ))
+      }
+    </div>
+  </section>
+</BaseLayout>

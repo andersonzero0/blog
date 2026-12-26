@@ -1,0 +1,108 @@
+---
+import { getDictionary, localePath, withBase, type Locale } from "@/i18n/utils";
+import { SITE } from "@/lib/site";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = getDictionary(locale);
+const year = new Date().getFullYear();
+const rssPt = withBase("/rss.xml");
+const rssEn = withBase("/en/rss.xml");
+---
+
+<footer class="mt-20 border-t-2 border-ochre bg-footer-bg text-footer-fg">
+  <div class="mx-auto max-w-[1180px] px-5 py-12 sm:px-8 sm:py-14">
+    <div class="grid grid-cols-1 gap-10 md:grid-cols-12">
+      {/* Editorial Colophon */}
+      <div class="space-y-3 md:col-span-6">
+        <div class="flex items-center gap-2.5">
+          <span class="font-display text-[22px] font-normal uppercase tracking-[0.03em] text-footer-fg">
+            {t.hero.titleLine1} {t.hero.titleLine2}
+          </span>
+        </div>
+        <p class="max-w-md text-[13.5px] leading-relaxed text-footer-muted">
+          {
+            locale === "pt"
+              ? "Publicação independente de engenharia por Anderson Viana. Artigos escritos em Markdown, construídos com Astro e servidos estaticamente no GitHub Pages."
+              : "Independent engineering journal by Anderson Viana. Essays written in Markdown, built with Astro, and served statically on GitHub Pages."
+          }
+        </p>
+      </div>
+
+      {/* Sections & Feeds */}
+      <div class="space-y-2.5 md:col-span-3">
+        <p class="font-mono text-[10.5px] uppercase tracking-[0.08em] text-ochre-bright">
+          {locale === "pt" ? "Arquivo & Feeds" : "Archive & Feeds"}
+        </p>
+        <nav aria-label="Footer sections" class="flex flex-col gap-1.5 text-[13px] text-footer-muted">
+          <a href={localePath(locale, "/")} class="w-fit transition-colors hover:text-footer-fg">
+            {t.nav.articles}
+          </a>
+          <a href={localePath(locale, "/series/")} class="w-fit transition-colors hover:text-footer-fg">
+            {t.nav.series}
+          </a>
+          <a href={localePath(locale, "/tags/")} class="w-fit transition-colors hover:text-footer-fg">
+            {t.nav.tags}
+          </a>
+          <div class="flex items-center gap-3 pt-1 font-mono text-[11.5px]">
+            <a href={rssPt} class="underline decoration-footer-muted/40 underline-offset-4 transition-colors hover:text-footer-fg hover:decoration-footer-fg">
+              RSS (PT)
+            </a>
+            <span aria-hidden="true">·</span>
+            <a href={rssEn} class="underline decoration-footer-muted/40 underline-offset-4 transition-colors hover:text-footer-fg hover:decoration-footer-fg">
+              RSS (EN)
+            </a>
+          </div>
+        </nav>
+      </div>
+
+      {/* External & Author */}
+      <div class="space-y-2.5 md:col-span-3">
+        <p class="font-mono text-[10.5px] uppercase tracking-[0.08em] text-ochre-bright">
+          {locale === "pt" ? "Autor" : "Author"}
+        </p>
+        <nav aria-label="Author links" class="flex flex-col gap-1.5 text-[13px] text-footer-muted">
+          <a href={SITE.portfolio} class="w-fit transition-colors hover:text-footer-fg">
+            {t.nav.portfolio} ↗
+          </a>
+          <a
+            href={SITE.github}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="w-fit transition-colors hover:text-footer-fg"
+          >
+            GitHub ↗
+          </a>
+          <a
+            href={SITE.linkedin}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="w-fit transition-colors hover:text-footer-fg"
+          >
+            LinkedIn ↗
+          </a>
+        </nav>
+      </div>
+    </div>
+
+    <div class="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-footer-fg/15 pt-5 font-mono text-[11px] text-footer-muted">
+      <span>© {year} {SITE.author}</span>
+      <button
+        type="button"
+        data-back-to-top
+        class="transition-colors hover:text-footer-fg"
+      >
+        {t.footer.backToTop}
+      </button>
+    </div>
+  </div>
+</footer>
+
+<script>
+  document.querySelector("[data-back-to-top]")?.addEventListener("click", () => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+</script>

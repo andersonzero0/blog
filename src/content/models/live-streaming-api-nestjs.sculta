@@ -1,0 +1,124 @@
+# Studio Broadcast Camera & Live Encoder Rig
+# Palette synced with Blog & Portfolio (Direction A):
+#   Obsidian matte (#141413), Brushed Ochre Brass (#DFB354), Deep Crimson (#8F2622)
+
+units("mm")
+
+w = 96.0
+d = 58.0
+h = 62.0
+
+# 1. Main beveled obsidian camera body
+_body_plan = fillet2d([
+  (-w/2, -d/2, 7),
+  (w/2, -d/2, 7),
+  (w/2, d/2, 7),
+  (-w/2, d/2, 7)
+], segs=8)
+
+chassis = extrude2d(_body_plan, 6.0, h - 6.0)
+  | mat("obsidian_matte", color=(0.085, 0.085, 0.09), metallic=0.22, roughness=0.68)
+
+# Top & bottom machined brushed-ochre plates (flush with chassis)
+top_plate = extrude2d(_body_plan, h - 6.0, h)
+  | mat("brushed_ochre", color=(0.82, 0.65, 0.28), metallic=0.88, roughness=0.26)
+
+base_plate = extrude2d(_body_plan, 0.0, 6.0)
+  | mat("brushed_ochre", color=(0.82, 0.65, 0.28), metallic=0.88, roughness=0.26)
+
+# Quick-release tripod foot flush under base plate
+tripod_foot = box(46, 36, 5, z0=-5)
+  | bevel(vertical, 3, segs=4)
+  | mat("obsidian_anodized", color=(0.12, 0.12, 0.13), metallic=0.75, roughness=0.35)
+
+# 2. Stepped telephoto broadcast lens barrel (flush with front -d/2)
+lens_barrel = revolve([
+  (16, 0), (24, 0), (24, 12), (22, 13), (22, 24),
+  (23.5, 25), (23.5, 37.5), (21.5, 42), (17.2, 42), (17.2, 34), (16, 34)
+], segs=48)
+  | rot(90, 0, 0)
+  | move(0, -d/2, h * 0.50)
+  | mat("obsidian_anodized", color=(0.07, 0.07, 0.078), metallic=0.82, roughness=0.32)
+
+# Brass focus ring seated cleanly around the recessed middle section
+focus_ring = revolve([
+  (22.1, 14), (24.5, 14), (24.5, 22), (22.1, 22)
+], segs=48)
+  | rot(90, 0, 0)
+  | move(0, -d/2, h * 0.50)
+  | mat("brushed_ochre", color=(0.85, 0.68, 0.30), metallic=0.90, roughness=0.24)
+
+# Crimson broadcast accent ring around outer front lip
+crimson_ring = revolve([
+  (23.6, 35.0), (24.4, 35.0), (24.4, 37.2), (23.6, 37.2)
+], segs=48)
+  | rot(90, 0, 0)
+  | move(0, -d/2, h * 0.50)
+  | mat("broadcast_crimson", color=(0.64, 0.14, 0.12), metallic=0.40, roughness=0.26)
+
+# Deep dark coated optical glass element inside the front barrel
+lens_glass = sphere(16.6, segs=32, rings=16)
+  | scale(1.0, 0.22, 1.0)
+  | move(0, -d/2 - 36.2, h * 0.50)
+  | mat("optical_glass", color=(0.11, 0.15, 0.21), metallic=0.25, roughness=0.05)
+
+# 3. Top cinema carry handle (flush contacts)
+handle_front_post = cyl(4.5, 15.0, segs=24, z0=h)
+  | move(0, -14, 0)
+  | mat("brushed_ochre", color=(0.82, 0.65, 0.28), metallic=0.88, roughness=0.26)
+
+handle_rear_post = cyl(4.5, 15.0, segs=24, z0=h)
+  | move(0, 18, 0)
+  | mat("brushed_ochre", color=(0.82, 0.65, 0.28), metallic=0.88, roughness=0.26)
+
+handle_grip = box(14, 54, 8, z0=h + 15.0)
+  | bevel(vertical, 3.5, segs=5)
+  | move(0, 2, 0)
+  | mat("obsidian_matte", color=(0.09, 0.09, 0.095), metallic=0.25, roughness=0.65)
+
+# 4. Iconic Crimson "ON-AIR / LIVE" Tally Beacon on front of top handle
+tally_mount = box(16, 10, 5, z0=h + 23.0)
+  | bevel(vertical, 2, segs=4)
+  | move(0, -18, 0)
+  | mat("obsidian_anodized", color=(0.12, 0.12, 0.13), metallic=0.78, roughness=0.34)
+
+tally_lamp = box(12, 6, 4.5, z0=h + 28.0)
+  | bevel(vertical, 1.5, segs=4)
+  | move(0, -18, 0)
+  | mat("tally_crimson", color=(0.76, 0.14, 0.12), metallic=0.15, roughness=0.18)
+
+# 5. RTMP/HLS Wireless Broadcast Antenna (flush stack on right side)
+antenna_base = cyl(4.5, 7.0, segs=20, z0=h)
+  | move(34, 14, 0)
+  | mat("brushed_ochre", color=(0.82, 0.65, 0.28), metallic=0.90, roughness=0.24)
+
+antenna_mast = cyl(2.1, 40.0, segs=20, z0=h + 7.0)
+  | move(34, 14, 0)
+  | mat("obsidian_anodized", color=(0.10, 0.10, 0.11), metallic=0.72, roughness=0.36)
+
+antenna_tip = sphere(3.2, segs=20, rings=12)
+  | move(34, 14, h + 50.2)
+  | mat("brushed_ochre", color=(0.85, 0.68, 0.30), metallic=0.90, roughness=0.22)
+
+# 6. Side FFmpeg Encoder Heatsink Assembly (single connected solid on -X)
+_fin_plate = box(1.6, 30.0, 36.0) | move(-w/2 - 0.8, 4, 31.0)
+_fin = box(3.6, 28.0, 3.0)
+heatsink = _fin_plate
+  | add([_fin | move(-w/2 - 2.4, 4, 16.0 + i * 7.5) for i in range(5)])
+  | mat("brushed_ochre", color=(0.76, 0.58, 0.24), metallic=0.86, roughness=0.30)
+
+# 7. Rear Monitor Frame (+Y face, flush)
+monitor_frame = box(60, 3.5, 38)
+  | bevel(vertical, 1.5, segs=3)
+  | move(-6, d/2 + 1.75, h * 0.50)
+  | mat("obsidian_anodized", color=(0.11, 0.11, 0.12), metallic=0.75, roughness=0.35)
+
+monitor_screen = box(52, 1.0, 30)
+  | move(-6, d/2 + 4.0, h * 0.50)
+  | mat("monitor_glass", color=(0.06, 0.06, 0.07), metallic=0.1, roughness=0.08)
+
+# Rear rotary encoder dial (brass)
+rear_dial = cyl(6.5, 5.0, segs=28)
+  | rot(90, 0, 0)
+  | move(34, d/2 + 2.5, h * 0.50)
+  | mat("brushed_ochre", color=(0.84, 0.66, 0.29), metallic=0.90, roughness=0.25)

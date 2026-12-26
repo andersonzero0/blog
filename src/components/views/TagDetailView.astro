@@ -1,0 +1,62 @@
+---
+import { render } from "astro:content";
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import PostRow from "@/components/PostRow.astro";
+import { getDictionary, localePath, type Locale } from "@/i18n/utils";
+import type { PostEntry } from "@/lib/posts";
+
+interface Props {
+  locale: Locale;
+  tagName: string;
+  posts: PostEntry[];
+}
+
+const { locale, tagName, posts } = Astro.props;
+const t = getDictionary(locale);
+const otherLocale: Locale = locale === "pt" ? "en" : "pt";
+
+const postsWithReading = await Promise.all(
+  posts.map(async (post) => {
+    const { remarkPluginFrontmatter } = await render(post);
+    return {
+      post,
+      readingMinutes: Number(remarkPluginFrontmatter?.readingMinutes ?? 1),
+    };
+  })
+);
+---
+
+<BaseLayout
+  locale={locale}
+  title={`#${tagName}`}
+  description={t.tags.taggedWith(tagName)}
+  activeNav="tags"
+  alternateUrl={localePath(otherLocale, "/tags/")}
+>
+  <section class="mx-auto max-w-[1180px] px-5 pt-10 sm:px-8 sm:pt-14">
+    <div class="border-b-[3px] border-ink pb-5">
+      <a
+        href={localePath(locale, "/tags/")}
+        class="font-mono text-[11.5px] text-ink-soft transition-colors hover:text-ink"
+      >
+        ← {t.tags.allTagsBack}
+      </a>
+      <div class="mt-3 flex flex-wrap items-baseline justify-between gap-3">
+        <h1 class="font-display text-[48px] font-light uppercase leading-[0.92] tracking-[-0.02em] text-ink sm:text-[64px]">
+          <span class="text-ochre">#</span>{tagName}
+        </h1>
+        <p class="font-mono text-[12px] text-ink-muted">
+          {t.tags.articleCount(posts.length)}
+        </p>
+      </div>
+    </div>
+
+    <div class="mt-6 max-w-4xl">
+      {
+        postsWithReading.map(({ post, readingMinutes }) => (
+          <PostRow post={post} locale={locale} readingMinutes={readingMinutes} />
+        ))
+      }
+    </div>
+  </section>
+</BaseLayout>
